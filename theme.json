@@ -1,0 +1,12 @@
+{
+  "id": "zen-ctrl-tab-previews",
+  "name": "Ctrl+Tab Previews",
+  "description": "Painel de Ctrl+Tab com miniaturas das abas (port do PR #12397 do Zen).",
+  "author": "Arthur",
+  "version": "1.0.0",
+  "scripts": {
+    "ctrl-tab-previews.uc.js": {
+      "include": ["chrome://browser/content/browser.xhtml"]
+    }
+  }
+}
