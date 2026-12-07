@@ -25,8 +25,26 @@
   const lazy = {};
   ChromeUtils.defineESModuleGetters(lazy, {
     PageThumbs: "resource://gre/modules/PageThumbs.sys.mjs",
-    PanelMultiView: "resource:///modules/PanelMultiView.sys.mjs",
     PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
+  });
+
+  // O caminho do módulo PanelMultiView mudou entre versões do Firefox
+  // (resource:/// -> moz-src:///). A janela do navegador já expõe o objeto
+  // global, então ele é usado primeiro; os caminhos ficam só de reserva.
+  ChromeUtils.defineLazyGetter(lazy, "PanelMultiView", () => {
+    if (window.PanelMultiView) {
+      return window.PanelMultiView;
+    }
+    const paths = [
+      "moz-src:///browser/components/customizableui/PanelMultiView.sys.mjs",
+      "resource:///modules/PanelMultiView.sys.mjs",
+    ];
+    for (const path of paths) {
+      try {
+        return ChromeUtils.importESModule(path).PanelMultiView;
+      } catch {}
+    }
+    throw new Error("[ctrl-tab-previews] PanelMultiView não encontrado");
   });
 
   const CARD_WIDTH = 250;
@@ -351,12 +369,23 @@
           if (!this.#isOpen) {
             return;
           }
-          lazy.PanelMultiView.openPopup(this.panel, document.documentElement, {
-            position: "overlap",
-            triggerEvent: null,
-            x: centerX,
-            y: centerY,
-          }).catch(console.error);
+          try {
+            lazy.PanelMultiView.openPopup(
+              this.panel,
+              document.documentElement,
+              {
+                position: "overlap",
+                triggerEvent: null,
+                x: centerX,
+                y: centerY,
+              }
+            ).catch(err =>
+              console.error("[ctrl-tab-previews] falha ao abrir o painel:", err)
+            );
+          } catch (err) {
+            console.error("[ctrl-tab-previews] falha ao abrir o painel:", err);
+            this.#close(false);
+          }
         });
       });
     }
