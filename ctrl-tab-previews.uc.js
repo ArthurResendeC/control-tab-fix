@@ -71,7 +71,6 @@
   const CSS = `
     #zen-ctrl-tab-panel {
       --panel-padding: ${PANEL_PADDING}px;
-      --panel-border-radius: 20px;
       --zen-ctrl-tab-accent: var(--zen-primary-color, AccentColor);
       --zen-ctrl-tab-card-bg: color-mix(in srgb, var(--panel-background, Canvas) 88%, white);
       --zen-ctrl-tab-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
