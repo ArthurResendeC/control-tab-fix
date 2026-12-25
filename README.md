@@ -13,7 +13,9 @@ Painel de Ctrl+Tab com miniatura, favicon e título de cada aba. É um port, par
 
 ## Uso
 
-Segure **Ctrl** e aperte **Tab** para avançar (com **Shift** para voltar). Solte o Ctrl para trocar de aba e aperte **Esc** para cancelar. Também dá para clicar num card.
+Segure **Ctrl** e aperte **Tab** para avançar (com **Shift** para voltar; as setas **←/→** também funcionam). Solte o Ctrl para trocar de aba e aperte **Esc** para cancelar. Também dá para clicar num card.
+
+As abas aparecem num carrossel horizontal: a selecionada fica no centro, em destaque, e as vizinhas ficam atrás, menores, deslizando com animação a cada troca. Embaixo, uma pílula mostra o favicon e o título da aba selecionada, uma bolinha por aba (até 10) e o contador `posição / total`. A animação respeita a opção do sistema de reduzir movimento.
 
 ## Prefs opcionais (`about:config`)
 

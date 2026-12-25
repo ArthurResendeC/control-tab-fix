@@ -47,72 +47,101 @@
     throw new Error("[ctrl-tab-previews] PanelMultiView não encontrado");
   });
 
-  const CARD_WIDTH = 250;
-  const CARD_HEIGHT = 220;
-  const PANEL_PADDING = 16;
-  const PANEL_HEIGHT = CARD_HEIGHT + PANEL_PADDING * 2;
+  const PANEL_PADDING = 20;
+  const STAGE_PADDING_Y = 28;
+  const CARD_PADDING = 7;
+  const FOOTER_HEIGHT = 48;
+  const FOOTER_GAP = 18;
+  const MAX_DOTS = 10;
+
+  // Posição de cada card conforme a distância até o selecionado.
+  // x é em múltiplos da largura do card.
+  const SLOTS = [
+    { x: 0, scale: 1, opacity: 1 },
+    { x: 0.6, scale: 0.84, opacity: 0.92 },
+    { x: 1.02, scale: 0.7, opacity: 0.5 },
+    { x: 1.3, scale: 0.6, opacity: 0 },
+  ];
 
   const CSS = `
-    :root {
-      --zen-ctrl-tab-panel-padding: ${PANEL_PADDING}px;
-      --zen-ctrl-tab-panel-card-inner-padding: 12px;
-      --zen-ctrl-tab-panel-card-width: ${CARD_WIDTH}px;
-      --zen-ctrl-tab-panel-card-height: ${CARD_HEIGHT}px;
-      --zen-ctrl-tab-panel-card-border-radius: 14px;
-      --zen-ctrl-tab-panel-thumbnail-border-radius: 8px;
-      --zen-ctrl-tab-panel-thumbnail-height: 156px;
-      --zen-ctrl-tab-panel-info-height: 52px;
-    }
     #zen-ctrl-tab-panel {
-      --panel-padding: var(--zen-ctrl-tab-panel-padding);
+      --panel-padding: ${PANEL_PADDING}px;
+      --panel-border-radius: 24px;
+      --zen-ctrl-tab-accent: var(--zen-primary-color, AccentColor);
+      --zen-ctrl-tab-card-bg: color-mix(in srgb, var(--panel-background, Canvas) 88%, white);
+      --zen-ctrl-tab-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
       width: fit-content;
       height: fit-content;
     }
     #zen-ctrl-tab-panel .panel-viewcontainer,
     #zen-ctrl-tab-panel .panel-viewstack {
       display: flex;
-      flex-direction: row;
+      flex-direction: column;
       width: 100%;
     }
-    #zen-ctrl-tab-panel-cards {
-      display: flex;
-      flex-direction: row;
-      overflow: hidden;
-      position: relative;
-      box-sizing: border-box;
-      flex-shrink: 0;
-      height: var(--zen-ctrl-tab-panel-card-height);
-    }
-    .zen-ctrl-tab-panel-card {
-      flex-shrink: 0;
-      cursor: pointer;
+    #zen-ctrl-tab-panel-content {
       display: flex;
       flex-direction: column;
-      box-sizing: border-box;
-      width: var(--zen-ctrl-tab-panel-card-width);
-      height: var(--zen-ctrl-tab-panel-card-height);
-      padding: var(--zen-ctrl-tab-panel-card-inner-padding) var(--zen-ctrl-tab-panel-card-inner-padding) 0;
-      border-radius: var(--zen-ctrl-tab-panel-card-border-radius);
+      align-items: center;
+      gap: ${FOOTER_GAP}px;
     }
-    .zen-ctrl-tab-panel-card:hover {
-      background: color-mix(in srgb, currentColor 5%, transparent);
+    #zen-ctrl-tab-panel-content.zen-ctrl-tab-panel-opening {
+      animation: zen-ctrl-tab-in 220ms var(--zen-ctrl-tab-ease) both;
+    }
+    @keyframes zen-ctrl-tab-in {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: none; }
+    }
+
+    /* Palco dos cards */
+    .zen-ctrl-tab-panel-stage {
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      mask-image: linear-gradient(to right, transparent, black 7%, black 93%, transparent);
+    }
+    .zen-ctrl-tab-panel-card {
+      position: absolute;
+      box-sizing: border-box;
+      padding: ${CARD_PADDING}px;
+      border-radius: 18px;
+      background: var(--zen-ctrl-tab-card-bg);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.08),
+        0 6px 20px rgba(0, 0, 0, 0.12);
+      cursor: pointer;
+      transform-origin: center center;
+      will-change: transform, opacity;
+      transition:
+        transform 340ms var(--zen-ctrl-tab-ease),
+        opacity 260ms var(--zen-ctrl-tab-ease),
+        box-shadow 260ms var(--zen-ctrl-tab-ease);
     }
     .zen-ctrl-tab-panel-card.zen-ctrl-tab-panel-selected {
-      background: var(--panel-background-color-dimmed, color-mix(in srgb, currentColor 12%, transparent));
+      box-shadow:
+        0 2px 6px rgba(0, 0, 0, 0.1),
+        0 16px 40px rgba(0, 0, 0, 0.22);
+    }
+    .zen-ctrl-tab-panel-card.zen-ctrl-tab-panel-hidden {
+      pointer-events: none;
     }
     .zen-ctrl-tab-panel-thumbnail {
-      overflow: hidden;
       position: relative;
-      box-sizing: border-box;
+      overflow: hidden;
       width: 100%;
-      height: var(--zen-ctrl-tab-panel-thumbnail-height);
-      border-radius: var(--zen-ctrl-tab-panel-thumbnail-border-radius);
-    }
-    .zen-ctrl-tab-panel-no-thumbnail .zen-ctrl-tab-panel-thumbnail {
-      outline: 1px solid var(--panel-separator-color, color-mix(in srgb, currentColor 20%, transparent));
+      height: 100%;
+      box-sizing: border-box;
+      border-radius: 12px;
+      background: color-mix(in srgb, currentColor 5%, transparent);
+      outline: 1px solid color-mix(in srgb, currentColor 10%, transparent);
       outline-offset: -1px;
+      transition: outline-color 260ms var(--zen-ctrl-tab-ease);
     }
-    .zen-ctrl-tab-panel-thumbnail img {
+    .zen-ctrl-tab-panel-selected .zen-ctrl-tab-panel-thumbnail {
+      outline: 2.5px solid var(--zen-ctrl-tab-accent);
+      outline-offset: -2.5px;
+    }
+    .zen-ctrl-tab-panel-thumbnail > img {
       position: absolute;
       inset: 0;
       width: 100%;
@@ -120,31 +149,135 @@
       object-fit: cover;
       object-position: center top;
     }
-    .zen-ctrl-tab-panel-info {
-      padding: 0 5px;
+
+    /* Abas sem miniatura (descarregadas) */
+    .zen-ctrl-tab-panel-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      padding: 0 24px;
+      text-align: center;
+    }
+    .zen-ctrl-tab-panel-placeholder > img {
+      width: 40px;
+      height: 40px;
+      -moz-context-properties: fill;
+      fill: currentColor;
+    }
+    .zen-ctrl-tab-panel-placeholder > span {
+      max-width: 100%;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0.7;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Favicon no canto dos cards laterais */
+    .zen-ctrl-tab-panel-badge {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      width: 34px;
+      height: 34px;
+      box-sizing: border-box;
+      padding: 7px;
+      border-radius: 9px;
+      background: var(--zen-ctrl-tab-card-bg);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+      -moz-context-properties: fill;
+      fill: currentColor;
+      transition: opacity 200ms var(--zen-ctrl-tab-ease), transform 200ms var(--zen-ctrl-tab-ease);
+    }
+    .zen-ctrl-tab-panel-selected .zen-ctrl-tab-panel-badge,
+    .zen-ctrl-tab-panel-no-thumbnail .zen-ctrl-tab-panel-badge {
+      opacity: 0;
+      transform: scale(0.8);
+    }
+
+    /* Pílula com título e contador */
+    .zen-ctrl-tab-panel-footer {
       display: flex;
       align-items: center;
       gap: 12px;
-      height: var(--zen-ctrl-tab-panel-info-height);
+      box-sizing: border-box;
+      height: ${FOOTER_HEIGHT}px;
+      padding: 0 20px 0 16px;
+      border-radius: 999px;
+      background: var(--zen-ctrl-tab-card-bg);
+      box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.06),
+        0 4px 14px rgba(0, 0, 0, 0.1);
       color: var(--zen-branding-bg-reverse, currentColor);
       -moz-text-fill-color: var(--zen-branding-bg-reverse, currentColor);
     }
-    .zen-ctrl-tab-panel-favicon {
+    .zen-ctrl-tab-panel-footer-favicon {
       width: 20px;
       height: 20px;
       flex-shrink: 0;
       -moz-context-properties: fill;
       fill: currentColor;
     }
-    .zen-ctrl-tab-panel-title {
-      font-size: 16px;
+    .zen-ctrl-tab-panel-footer-title {
+      max-width: 320px;
+      font-size: 15px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .zen-ctrl-tab-panel-pending .zen-ctrl-tab-panel-info {
-      opacity: 0.7;
+    .zen-ctrl-tab-panel-footer-title.zen-ctrl-tab-panel-swap {
+      animation: zen-ctrl-tab-title 220ms var(--zen-ctrl-tab-ease);
+    }
+    @keyframes zen-ctrl-tab-title {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: none; }
+    }
+    .zen-ctrl-tab-panel-dots {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-inline-start: 6px;
+    }
+    .zen-ctrl-tab-panel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 3px;
+      background: currentColor;
+      opacity: 0.25;
+      transition:
+        width 280ms var(--zen-ctrl-tab-ease),
+        opacity 280ms var(--zen-ctrl-tab-ease),
+        background-color 280ms var(--zen-ctrl-tab-ease);
+    }
+    .zen-ctrl-tab-panel-dot.zen-ctrl-tab-panel-active {
+      width: 18px;
+      opacity: 1;
+      background: var(--zen-ctrl-tab-accent);
+    }
+    .zen-ctrl-tab-panel-counter {
+      font-size: 15px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.6;
+      white-space: nowrap;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .zen-ctrl-tab-panel-card,
+      .zen-ctrl-tab-panel-dot,
+      .zen-ctrl-tab-panel-badge {
+        transition: none !important;
+      }
+      #zen-ctrl-tab-panel-content.zen-ctrl-tab-panel-opening,
+      .zen-ctrl-tab-panel-footer-title.zen-ctrl-tab-panel-swap {
+        animation: none !important;
+      }
     }
   `;
 
@@ -162,21 +295,25 @@
         <panelview id="zen-ctrl-tab-panel-view"
                    class="cui-widget-panelview"
                    mainview-with-header="true">
-          <hbox id="zen-ctrl-tab-panel-cards" class="zen-ctrl-tab-panel-cards"/>
+          <vbox id="zen-ctrl-tab-panel-content"/>
         </panelview>
       </panelmultiview>
     </panel>
   `;
+
+  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
   class ZenCtrlTabPreviews {
     #isOpen = false;
     #currentIndex = 0;
     #tabList = [];
     #thumbnailCache = new Map();
-    #visibleCards = undefined;
+    #cards = [];
+    #layout = null;
 
     panel = null;
-    cardsContainer = null;
+    content = null;
+    footer = null;
 
     init() {
       this.#injectStyles();
@@ -219,7 +356,7 @@
         document.getElementById("mainPopupSet") || document.documentElement;
       popupSet.appendChild(fragment);
       this.panel = document.getElementById("zen-ctrl-tab-panel");
-      this.cardsContainer = document.getElementById("zen-ctrl-tab-panel-cards");
+      this.content = document.getElementById("zen-ctrl-tab-panel-content");
     }
 
     #handleKeyDown(event) {
@@ -227,11 +364,19 @@
         return;
       }
 
-      if (this.#isOpen && event.key === "Escape") {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        this.#close(false);
-        return;
+      if (this.#isOpen) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          this.#close(false);
+          return;
+        }
+        if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          this.#move(event.key === "ArrowRight" ? 1 : -1);
+          return;
+        }
       }
 
       if (!(event.ctrlKey && event.key === "Tab")) {
@@ -244,10 +389,8 @@
 
       if (!this.#isOpen) {
         this.#open(event.shiftKey);
-      } else if (event.shiftKey) {
-        this.#navigateBackward();
       } else {
-        this.#navigateForward();
+        this.#move(event.shiftKey ? -1 : 1);
       }
     }
 
@@ -257,16 +400,42 @@
       }
     }
 
-    // Garante que o painel caiba em telas estreitas ou verticais.
-    #getMaxCards() {
-      const screenWidth = screen.width;
-      const getPanelWidth = cards => CARD_WIDTH * cards + PANEL_PADDING * 2;
-      if (screenWidth < getPanelWidth(4)) {
-        return 3;
-      } else if (screenWidth < getPanelWidth(5)) {
-        return 4;
+    // Tamanhos calculados a cada abertura, conforme a janela.
+    #computeLayout() {
+      const tabboxRect = gBrowser.tabbox.getBoundingClientRect();
+      const aspectRatio = clamp(
+        tabboxRect.width / tabboxRect.height || 16 / 10,
+        1.25,
+        2
+      );
+      const maxPanelWidth = window.innerWidth - 64;
+
+      let cardWidth = clamp(window.innerWidth * 0.34, 240, 460);
+      // O palco ideal mostra o card central e dois de cada lado.
+      const idealStage = cardWidth * 2.85;
+      const stageWidth = Math.round(
+        Math.min(idealStage, maxPanelWidth - PANEL_PADDING * 2)
+      );
+      if (stageWidth < cardWidth * 1.6) {
+        cardWidth = stageWidth / 1.6;
       }
-      return 5;
+      cardWidth = Math.round(cardWidth);
+      const thumbnailHeight = Math.round(
+        (cardWidth - CARD_PADDING * 2) / aspectRatio
+      );
+      const cardHeight = thumbnailHeight + CARD_PADDING * 2;
+      const stageHeight = cardHeight + STAGE_PADDING_Y * 2;
+
+      return {
+        aspectRatio,
+        cardWidth,
+        cardHeight,
+        stageWidth,
+        stageHeight,
+        panelWidth: stageWidth + PANEL_PADDING * 2,
+        panelHeight:
+          stageHeight + FOOTER_GAP + FOOTER_HEIGHT + PANEL_PADDING * 2,
+      };
     }
 
     async #open(shiftKey = false) {
@@ -317,15 +486,16 @@
           initialCardIndex >= 0 ? (initialCardIndex + 1) % length : 0;
       }
 
-      this.#visibleCards = Math.min(length, this.#getMaxCards());
       this.#isOpen = true;
+      this.#layout = this.#computeLayout();
 
-      const tabboxRect = gBrowser.tabbox.getBoundingClientRect();
-      const aspectRatio = tabboxRect.width / tabboxRect.height || 16 / 9;
+      // Captura com o dobro da largura do card para ficar nítido em telas retina.
       const thumbnailWidth = Math.round(
-        Math.min(Math.max(aspectRatio * 500, 300), 700)
+        clamp(this.#layout.cardWidth * 2, 400, 900)
       );
-      const thumbnailHeight = Math.round(thumbnailWidth / aspectRatio);
+      const thumbnailHeight = Math.round(
+        thumbnailWidth / this.#layout.aspectRatio
+      );
 
       await Promise.all(
         this.#tabList.map(tab =>
@@ -340,21 +510,11 @@
         return;
       }
 
-      this.#createTabCards();
+      this.#build();
 
-      const scrollPosition =
-        this.#getPageStartIndex(this.#currentIndex) * CARD_WIDTH;
-      const panelWidth = CARD_WIDTH * this.#visibleCards + PANEL_PADDING * 2;
+      const { panelWidth, panelHeight } = this.#layout;
       const centerX = Math.max(0, (window.innerWidth - panelWidth) / 2);
-      const centerY = (window.innerHeight - PANEL_HEIGHT) / 2;
-
-      this.panel.addEventListener(
-        "popupshowing",
-        () => {
-          this.cardsContainer.scrollLeft = scrollPosition;
-        },
-        { once: true }
-      );
+      const centerY = Math.max(0, (window.innerHeight - panelHeight) / 2);
 
       this.panel.addEventListener(
         "popuphidden",
@@ -408,7 +568,9 @@
       this.#isOpen = false;
       this.#currentIndex = 0;
       this.#tabList = [];
-      this.#visibleCards = undefined;
+      this.#cards = [];
+      this.#layout = null;
+      this.footer = null;
       this.panel.hidePopup();
     }
 
@@ -451,24 +613,38 @@
       this.#thumbnailCache.delete(tabId);
     }
 
-    #createTabCards() {
-      if (!this.cardsContainer) {
+    #getIcon(tab) {
+      const defaultFavicon = lazy.PlacesUtils.favicons.defaultFavicon.spec;
+      const iconSrc = gBrowser.getIcon(tab) || defaultFavicon;
+      if (iconSrc.startsWith("chrome://branding/content/")) {
+        return "chrome://browser/skin/zen-icons/new-tab-image.svg";
+      }
+      return iconSrc;
+    }
+
+    #build() {
+      if (!this.content) {
         return;
       }
+      const { cardWidth, cardHeight, stageWidth, stageHeight } = this.#layout;
 
-      const defaultFavicon = lazy.PlacesUtils.favicons.defaultFavicon.spec;
-      const newTabFavicon = "chrome://browser/skin/zen-icons/new-tab-image.svg";
+      const stage = document.createElement("div");
+      stage.className = "zen-ctrl-tab-panel-stage";
+      stage.style.width = `${stageWidth}px`;
+      stage.style.height = `${stageHeight}px`;
 
-      this.cardsContainer.replaceChildren();
-      this.cardsContainer.style.width = `${CARD_WIDTH * this.#visibleCards}px`;
-
-      this.#tabList.forEach((tab, index) => {
+      this.#cards = this.#tabList.map((tab, index) => {
         const card = document.createElement("div");
         card.className = "zen-ctrl-tab-panel-card";
+        card.style.width = `${cardWidth}px`;
+        card.style.height = `${cardHeight}px`;
+        card.style.left = `${(stageWidth - cardWidth) / 2}px`;
+        card.style.top = `${STAGE_PADDING_Y}px`;
 
         const thumbnailContainer = document.createElement("div");
         thumbnailContainer.className = "zen-ctrl-tab-panel-thumbnail";
 
+        const icon = this.#getIcon(tab);
         const thumbnail = tab.hasAttribute("pending")
           ? null
           : this.#thumbnailCache.get(tab.linkedPanel);
@@ -479,84 +655,158 @@
           thumbnailContainer.appendChild(img);
         } else {
           card.classList.add("zen-ctrl-tab-panel-no-thumbnail");
+          const placeholder = document.createElement("div");
+          placeholder.className = "zen-ctrl-tab-panel-placeholder";
+          const bigIcon = document.createElement("img");
+          bigIcon.src = icon;
+          const label = document.createElement("span");
+          label.textContent = tab.label;
+          placeholder.append(bigIcon, label);
+          thumbnailContainer.appendChild(placeholder);
         }
+
+        const badge = document.createElement("img");
+        badge.className = "zen-ctrl-tab-panel-badge";
+        badge.src = icon;
+        thumbnailContainer.appendChild(badge);
+
         card.appendChild(thumbnailContainer);
-
-        const info = document.createElement("div");
-        info.className = "zen-ctrl-tab-panel-info";
-
-        const favicon = document.createElement("img");
-        favicon.className = "zen-ctrl-tab-panel-favicon";
-        let iconSrc = gBrowser.getIcon(tab) || defaultFavicon;
-        if (iconSrc.startsWith("chrome://branding/content/")) {
-          iconSrc = newTabFavicon;
-        }
-        favicon.src = iconSrc;
-        info.appendChild(favicon);
-
-        const title = document.createElement("div");
-        title.className = "zen-ctrl-tab-panel-title";
-        title.textContent = tab.label;
-        info.appendChild(title);
-
-        card.appendChild(info);
-
-        if (tab.hasAttribute("pending")) {
-          card.classList.add("zen-ctrl-tab-panel-pending");
-        }
-        if (index === this.#currentIndex) {
-          card.classList.add("zen-ctrl-tab-panel-selected");
-        }
 
         card.addEventListener("click", () => {
           this.#currentIndex = index;
           this.#close();
         });
 
-        this.cardsContainer.appendChild(card);
+        stage.appendChild(card);
+        return card;
       });
+
+      this.footer = this.#buildFooter();
+      this.content.replaceChildren(stage, this.footer.root);
+
+      // Reinicia a animação de entrada.
+      this.content.classList.remove("zen-ctrl-tab-panel-opening");
+      void this.content.offsetWidth;
+      this.content.classList.add("zen-ctrl-tab-panel-opening");
+
+      this.#render({ animate: false });
     }
 
-    #updateSelection(previousIndex) {
-      if (!this.cardsContainer?.children.length) {
+    #buildFooter() {
+      const root = document.createElement("div");
+      root.className = "zen-ctrl-tab-panel-footer";
+
+      const favicon = document.createElement("img");
+      favicon.className = "zen-ctrl-tab-panel-footer-favicon";
+
+      const title = document.createElement("div");
+      title.className = "zen-ctrl-tab-panel-footer-title";
+      title.addEventListener("animationend", () =>
+        title.classList.remove("zen-ctrl-tab-panel-swap")
+      );
+
+      root.append(favicon, title);
+
+      const dots = [];
+      if (this.#tabList.length <= MAX_DOTS) {
+        const dotsContainer = document.createElement("div");
+        dotsContainer.className = "zen-ctrl-tab-panel-dots";
+        for (let i = 0; i < this.#tabList.length; i++) {
+          const dot = document.createElement("div");
+          dot.className = "zen-ctrl-tab-panel-dot";
+          dotsContainer.appendChild(dot);
+          dots.push(dot);
+        }
+        root.appendChild(dotsContainer);
+      }
+
+      const counter = document.createElement("div");
+      counter.className = "zen-ctrl-tab-panel-counter";
+      root.appendChild(counter);
+
+      return { root, favicon, title, dots, counter };
+    }
+
+    // Distância circular do card até o selecionado (negativo = à esquerda).
+    #offsetOf(index) {
+      const length = this.#tabList.length;
+      let offset = (index - this.#currentIndex + length) % length;
+      if (offset > length / 2) {
+        offset -= length;
+      }
+      return offset;
+    }
+
+    #render({ animate = true } = {}) {
+      const { cardWidth } = this.#layout;
+
+      this.#cards.forEach((card, index) => {
+        const offset = this.#offsetOf(index);
+        const distance = Math.abs(offset);
+        const slot = SLOTS[Math.min(distance, SLOTS.length - 1)];
+        const x = Math.sign(offset) * slot.x * cardWidth;
+
+        const previous = Number(card.dataset.offset);
+        // Cards que dão a volta no carrossel trocam de lado sem atravessar a tela.
+        const jump =
+          !animate || Number.isNaN(previous) || Math.abs(previous - offset) > 1;
+        if (jump) {
+          card.style.transition = "none";
+        }
+
+        card.dataset.offset = offset;
+        card.style.transform = `translateX(${x}px) scale(${slot.scale})`;
+        card.style.opacity = slot.opacity;
+        card.style.zIndex = String(100 - distance);
+        card.classList.toggle("zen-ctrl-tab-panel-selected", offset === 0);
+        card.classList.toggle(
+          "zen-ctrl-tab-panel-hidden",
+          slot.opacity === 0
+        );
+
+        if (jump) {
+          void card.offsetWidth;
+          card.style.transition = "";
+        }
+      });
+
+      this.#renderFooter(animate);
+    }
+
+    #renderFooter(animate) {
+      const footer = this.footer;
+      const tab = this.#tabList[this.#currentIndex];
+      if (!footer || !tab) {
         return;
       }
 
-      this.cardsContainer.children[previousIndex]?.classList.remove(
-        "zen-ctrl-tab-panel-selected"
-      );
-      this.cardsContainer.children[this.#currentIndex]?.classList.add(
-        "zen-ctrl-tab-panel-selected"
-      );
-
-      this.cardsContainer.scrollTo({
-        left: this.#getPageStartIndex(this.#currentIndex) * CARD_WIDTH,
-        behavior: "smooth",
-      });
-    }
-
-    #getPageStartIndex(currentCardIndex) {
-      const total = this.#tabList.length;
-      const maxVisible = this.#visibleCards;
-      if (total <= maxVisible) {
-        return 0;
+      footer.favicon.src = this.#getIcon(tab);
+      footer.title.textContent = tab.label;
+      if (animate) {
+        footer.title.classList.remove("zen-ctrl-tab-panel-swap");
+        void footer.title.offsetWidth;
+        footer.title.classList.add("zen-ctrl-tab-panel-swap");
       }
-      const pageStart = Math.floor(currentCardIndex / maxVisible) * maxVisible;
-      // Na última página, mostra sempre uma página cheia de cards.
-      return pageStart + maxVisible > total ? total - maxVisible : pageStart;
+
+      footer.dots.forEach((dot, index) => {
+        dot.classList.toggle(
+          "zen-ctrl-tab-panel-active",
+          index === this.#currentIndex
+        );
+      });
+
+      footer.counter.textContent = `${this.#currentIndex + 1} / ${this.#tabList.length}`;
     }
 
-    #navigateForward() {
-      const previous = this.#currentIndex;
-      this.#currentIndex = (this.#currentIndex + 1) % this.#tabList.length;
-      this.#updateSelection(previous);
-    }
-
-    #navigateBackward() {
-      const previous = this.#currentIndex;
-      this.#currentIndex =
-        (this.#currentIndex - 1 + this.#tabList.length) % this.#tabList.length;
-      this.#updateSelection(previous);
+    #move(step) {
+      const length = this.#tabList.length;
+      if (!length) {
+        return;
+      }
+      this.#currentIndex = (this.#currentIndex + step + length) % length;
+      if (this.#cards.length) {
+        this.#render();
+      }
     }
   }
 
