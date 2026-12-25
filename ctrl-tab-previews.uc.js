@@ -9,7 +9,8 @@
 // Prefs (about:config), todas opcionais:
 //   zen.mods.ctrl-tab-previews.enabled         (bool, padrão true)
 //   zen.mods.ctrl-tab-previews.sort-by-recent  (bool, padrão true)  ordem de uso recente
-//   zen.mods.ctrl-tab-previews.show-pending    (bool, padrão true)  mostra abas descarregadas (sem miniatura)
+//   zen.mods.ctrl-tab-previews.show-pending    (bool, padrão true)  mostra abas descarregadas
+//     (fixadas e essenciais descarregadas nunca aparecem)
 
 (() => {
   "use strict";
@@ -47,12 +48,16 @@
     throw new Error("[ctrl-tab-previews] PanelMultiView não encontrado");
   });
 
-  const PANEL_PADDING = 20;
-  const STAGE_PADDING_Y = 28;
-  const CARD_PADDING = 7;
-  const FOOTER_HEIGHT = 48;
-  const FOOTER_GAP = 18;
+  const PANEL_PADDING = 14;
+  const STAGE_PADDING_Y = 16;
+  const CARD_PADDING = 5;
+  const FOOTER_HEIGHT = 38;
+  const FOOTER_GAP = 10;
   const MAX_DOTS = 10;
+  // Quantos cards de cada lado do selecionado ganham miniatura nova ao abrir.
+  const CAPTURE_RADIUS = 2;
+  // Largura em que as miniaturas são capturadas (o dobro do card, para telas retina).
+  const CAPTURE_WIDTH = 560;
 
   // Posição de cada card conforme a distância até o selecionado.
   // x é em múltiplos da largura do card.
@@ -66,7 +71,7 @@
   const CSS = `
     #zen-ctrl-tab-panel {
       --panel-padding: ${PANEL_PADDING}px;
-      --panel-border-radius: 24px;
+      --panel-border-radius: 20px;
       --zen-ctrl-tab-accent: var(--zen-primary-color, AccentColor);
       --zen-ctrl-tab-card-bg: color-mix(in srgb, var(--panel-background, Canvas) 88%, white);
       --zen-ctrl-tab-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
@@ -86,7 +91,7 @@
       gap: ${FOOTER_GAP}px;
     }
     #zen-ctrl-tab-panel-content.zen-ctrl-tab-panel-opening {
-      animation: zen-ctrl-tab-in 220ms var(--zen-ctrl-tab-ease) both;
+      animation: zen-ctrl-tab-in 200ms var(--zen-ctrl-tab-ease) both;
     }
     @keyframes zen-ctrl-tab-in {
       from { opacity: 0; transform: scale(0.96); }
@@ -104,23 +109,23 @@
       position: absolute;
       box-sizing: border-box;
       padding: ${CARD_PADDING}px;
-      border-radius: 18px;
+      border-radius: 14px;
       background: var(--zen-ctrl-tab-card-bg);
       box-shadow:
         0 1px 2px rgba(0, 0, 0, 0.08),
-        0 6px 20px rgba(0, 0, 0, 0.12);
+        0 4px 14px rgba(0, 0, 0, 0.12);
       cursor: pointer;
       transform-origin: center center;
       will-change: transform, opacity;
       transition:
-        transform 340ms var(--zen-ctrl-tab-ease),
-        opacity 260ms var(--zen-ctrl-tab-ease),
-        box-shadow 260ms var(--zen-ctrl-tab-ease);
+        transform 320ms var(--zen-ctrl-tab-ease),
+        opacity 240ms var(--zen-ctrl-tab-ease),
+        box-shadow 240ms var(--zen-ctrl-tab-ease);
     }
     .zen-ctrl-tab-panel-card.zen-ctrl-tab-panel-selected {
       box-shadow:
-        0 2px 6px rgba(0, 0, 0, 0.1),
-        0 16px 40px rgba(0, 0, 0, 0.22);
+        0 2px 5px rgba(0, 0, 0, 0.1),
+        0 12px 30px rgba(0, 0, 0, 0.22);
     }
     .zen-ctrl-tab-panel-card.zen-ctrl-tab-panel-hidden {
       pointer-events: none;
@@ -131,26 +136,34 @@
       width: 100%;
       height: 100%;
       box-sizing: border-box;
-      border-radius: 12px;
+      border-radius: 10px;
       background: color-mix(in srgb, currentColor 5%, transparent);
       outline: 1px solid color-mix(in srgb, currentColor 10%, transparent);
       outline-offset: -1px;
-      transition: outline-color 260ms var(--zen-ctrl-tab-ease);
     }
     .zen-ctrl-tab-panel-selected .zen-ctrl-tab-panel-thumbnail {
-      outline: 2.5px solid var(--zen-ctrl-tab-accent);
-      outline-offset: -2.5px;
+      outline: 2px solid var(--zen-ctrl-tab-accent);
+      outline-offset: -2px;
     }
-    .zen-ctrl-tab-panel-thumbnail > img {
+    .zen-ctrl-tab-panel-shot {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       object-fit: cover;
       object-position: center top;
+      opacity: 0;
+      transition: opacity 200ms var(--zen-ctrl-tab-ease);
+    }
+    .zen-ctrl-tab-panel-shot.zen-ctrl-tab-panel-loaded {
+      opacity: 1;
+    }
+    /* Abas descarregadas com miniatura antiga ficam levemente apagadas. */
+    .zen-ctrl-tab-panel-unloaded .zen-ctrl-tab-panel-shot.zen-ctrl-tab-panel-loaded {
+      opacity: 0.75;
     }
 
-    /* Abas sem miniatura (descarregadas) */
+    /* Sem miniatura: favicon grande e título */
     .zen-ctrl-tab-panel-placeholder {
       position: absolute;
       inset: 0;
@@ -158,19 +171,23 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      padding: 0 24px;
+      gap: 8px;
+      padding: 0 16px;
       text-align: center;
+      transition: opacity 200ms var(--zen-ctrl-tab-ease);
+    }
+    .zen-ctrl-tab-panel-has-shot .zen-ctrl-tab-panel-placeholder {
+      opacity: 0;
     }
     .zen-ctrl-tab-panel-placeholder > img {
-      width: 40px;
-      height: 40px;
+      width: 32px;
+      height: 32px;
       -moz-context-properties: fill;
       fill: currentColor;
     }
     .zen-ctrl-tab-panel-placeholder > span {
       max-width: 100%;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       opacity: 0.7;
       white-space: nowrap;
@@ -181,13 +198,13 @@
     /* Favicon no canto dos cards laterais */
     .zen-ctrl-tab-panel-badge {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      width: 34px;
-      height: 34px;
+      top: 8px;
+      left: 8px;
+      width: 26px;
+      height: 26px;
       box-sizing: border-box;
-      padding: 7px;
-      border-radius: 9px;
+      padding: 5px;
+      border-radius: 7px;
       background: var(--zen-ctrl-tab-card-bg);
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
       -moz-context-properties: fill;
@@ -195,7 +212,7 @@
       transition: opacity 200ms var(--zen-ctrl-tab-ease), transform 200ms var(--zen-ctrl-tab-ease);
     }
     .zen-ctrl-tab-panel-selected .zen-ctrl-tab-panel-badge,
-    .zen-ctrl-tab-panel-no-thumbnail .zen-ctrl-tab-panel-badge {
+    .zen-ctrl-tab-panel-card:not(.zen-ctrl-tab-panel-has-shot) .zen-ctrl-tab-panel-badge {
       opacity: 0;
       transform: scale(0.8);
     }
@@ -204,35 +221,35 @@
     .zen-ctrl-tab-panel-footer {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       box-sizing: border-box;
       height: ${FOOTER_HEIGHT}px;
-      padding: 0 20px 0 16px;
+      padding: 0 16px 0 12px;
       border-radius: 999px;
       background: var(--zen-ctrl-tab-card-bg);
       box-shadow:
         0 1px 2px rgba(0, 0, 0, 0.06),
-        0 4px 14px rgba(0, 0, 0, 0.1);
+        0 3px 10px rgba(0, 0, 0, 0.1);
       color: var(--zen-branding-bg-reverse, currentColor);
       -moz-text-fill-color: var(--zen-branding-bg-reverse, currentColor);
     }
     .zen-ctrl-tab-panel-footer-favicon {
-      width: 20px;
-      height: 20px;
+      width: 16px;
+      height: 16px;
       flex-shrink: 0;
       -moz-context-properties: fill;
       fill: currentColor;
     }
     .zen-ctrl-tab-panel-footer-title {
-      max-width: 320px;
-      font-size: 15px;
+      max-width: 240px;
+      font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .zen-ctrl-tab-panel-footer-title.zen-ctrl-tab-panel-swap {
-      animation: zen-ctrl-tab-title 220ms var(--zen-ctrl-tab-ease);
+      animation: zen-ctrl-tab-title 200ms var(--zen-ctrl-tab-ease);
     }
     @keyframes zen-ctrl-tab-title {
       from { opacity: 0; transform: translateY(3px); }
@@ -241,27 +258,27 @@
     .zen-ctrl-tab-panel-dots {
       display: flex;
       align-items: center;
-      gap: 4px;
-      margin-inline-start: 6px;
+      gap: 3px;
+      margin-inline-start: 4px;
     }
     .zen-ctrl-tab-panel-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 3px;
+      width: 5px;
+      height: 5px;
+      border-radius: 2.5px;
       background: currentColor;
       opacity: 0.25;
       transition:
-        width 280ms var(--zen-ctrl-tab-ease),
-        opacity 280ms var(--zen-ctrl-tab-ease),
-        background-color 280ms var(--zen-ctrl-tab-ease);
+        width 260ms var(--zen-ctrl-tab-ease),
+        opacity 260ms var(--zen-ctrl-tab-ease),
+        background-color 260ms var(--zen-ctrl-tab-ease);
     }
     .zen-ctrl-tab-panel-dot.zen-ctrl-tab-panel-active {
-      width: 18px;
+      width: 14px;
       opacity: 1;
       background: var(--zen-ctrl-tab-accent);
     }
     .zen-ctrl-tab-panel-counter {
-      font-size: 15px;
+      font-size: 13px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       opacity: 0.6;
@@ -271,7 +288,9 @@
     @media (prefers-reduced-motion: reduce) {
       .zen-ctrl-tab-panel-card,
       .zen-ctrl-tab-panel-dot,
-      .zen-ctrl-tab-panel-badge {
+      .zen-ctrl-tab-panel-badge,
+      .zen-ctrl-tab-panel-shot,
+      .zen-ctrl-tab-panel-placeholder {
         transition: none !important;
       }
       #zen-ctrl-tab-panel-content.zen-ctrl-tab-panel-opening,
@@ -303,11 +322,43 @@
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
+  const isUnloaded = tab =>
+    tab.hasAttribute("pending") ||
+    tab.hasAttribute("discarded") ||
+    !tab.linkedPanel;
+
+  const isPinnedOrEssential = tab =>
+    tab.pinned || tab.hasAttribute("zen-essential");
+
+  // URL da página da aba, inclusive de abas descarregadas.
+  const getTabURL = tab => {
+    try {
+      const spec = tab.linkedBrowser?.currentURI?.spec;
+      if (spec && spec !== "about:blank") {
+        return spec;
+      }
+    } catch {}
+    try {
+      const state = JSON.parse(window.SessionStore.getTabState(tab));
+      const entry = state.entries?.[(state.index || state.entries.length) - 1];
+      return entry?.url || null;
+    } catch {}
+    return null;
+  };
+
+  const isCapturableURL = url =>
+    !!url && /^(https?|file):/.test(url);
+
   class ZenCtrlTabPreviews {
     #isOpen = false;
     #currentIndex = 0;
     #tabList = [];
-    #thumbnailCache = new Map();
+    // tab -> { src: blob URL, url: página capturada }
+    #thumbnails = new Map();
+    // Capturas em andamento, para não capturar a mesma aba duas vezes.
+    #pendingCaptures = new Map();
+    // Abas já recapturadas nesta abertura do painel.
+    #freshThisSession = new Set();
     #cards = [];
     #layout = null;
 
@@ -321,11 +372,19 @@
 
       const onKeyDown = e => this.#handleKeyDown(e);
       const onKeyUp = e => this.#handleKeyUp(e);
-      const onTabClose = e => this.#removeThumbnail(e.target.linkedPanel);
+      const onTabClose = e => this.#removeThumbnail(e.target);
+      const onTabSelect = e => this.#handleTabSelect(e);
+      // Mantém no disco as miniaturas das abas abertas desta janela.
+      const expirationFilter = callback =>
+        callback(
+          Array.from(gBrowser.tabs, getTabURL).filter(isCapturableURL)
+        );
 
       window.addEventListener("keydown", onKeyDown, true);
       window.addEventListener("keyup", onKeyUp, true);
       window.addEventListener("TabClose", onTabClose);
+      window.addEventListener("TabSelect", onTabSelect);
+      lazy.PageThumbs.addExpirationFilter(expirationFilter);
 
       window.addEventListener(
         "unload",
@@ -333,9 +392,12 @@
           window.removeEventListener("keydown", onKeyDown, true);
           window.removeEventListener("keyup", onKeyUp, true);
           window.removeEventListener("TabClose", onTabClose);
-          for (const url of this.#thumbnailCache.values()) {
-            URL.revokeObjectURL(url);
+          window.removeEventListener("TabSelect", onTabSelect);
+          lazy.PageThumbs.removeExpirationFilter(expirationFilter);
+          for (const { src } of this.#thumbnails.values()) {
+            URL.revokeObjectURL(src);
           }
+          this.#thumbnails.clear();
         },
         { once: true }
       );
@@ -400,21 +462,27 @@
       }
     }
 
+    // Ao sair de uma aba, guarda uma miniatura dela: na memória, para o
+    // painel abrir já com a imagem certa, e no disco, para ela continuar
+    // aparecendo depois que a aba for descarregada ou o Zen reiniciar.
+    #handleTabSelect(event) {
+      const previous = event.detail?.previousTab;
+      if (!previous || previous.closing || isUnloaded(previous)) {
+        return;
+      }
+      this.#capture(previous).catch(() => {});
+      this.#storeOnDisk(previous).catch(() => {});
+    }
+
     // Tamanhos calculados a cada abertura, conforme a janela.
     #computeLayout() {
-      const tabboxRect = gBrowser.tabbox.getBoundingClientRect();
-      const aspectRatio = clamp(
-        tabboxRect.width / tabboxRect.height || 16 / 10,
-        1.25,
-        2
-      );
       const maxPanelWidth = window.innerWidth - 64;
+      const aspectRatio = this.#getAspectRatio();
 
-      let cardWidth = clamp(window.innerWidth * 0.34, 240, 460);
+      let cardWidth = clamp(window.innerWidth * 0.2, 180, 290);
       // O palco ideal mostra o card central e dois de cada lado.
-      const idealStage = cardWidth * 2.85;
       const stageWidth = Math.round(
-        Math.min(idealStage, maxPanelWidth - PANEL_PADDING * 2)
+        Math.min(cardWidth * 2.85, maxPanelWidth - PANEL_PADDING * 2)
       );
       if (stageWidth < cardWidth * 1.6) {
         cardWidth = stageWidth / 1.6;
@@ -427,7 +495,6 @@
       const stageHeight = cardHeight + STAGE_PADDING_Y * 2;
 
       return {
-        aspectRatio,
         cardWidth,
         cardHeight,
         stageWidth,
@@ -438,29 +505,43 @@
       };
     }
 
-    async #open(shiftKey = false) {
-      if (this.#isOpen) {
-        return;
-      }
+    #getAspectRatio() {
+      const rect = gBrowser.tabbox.getBoundingClientRect();
+      return clamp(rect.width / rect.height || 16 / 10, 1.25, 2);
+    }
 
-      const sortByRecent = getPref("sort-by-recent", true);
+    #collectTabs() {
       const showPending = getPref("show-pending", true);
-
-      this.#tabList = Array.from(gBrowser.tabs).filter(tab => {
+      return Array.from(gBrowser.tabs).filter(tab => {
         if (tab.closing || !tab.visible || tab.hasAttribute("zen-empty-tab")) {
           return false;
         }
-        if (!showPending && tab.hasAttribute("pending")) {
+        if (tab === gBrowser.selectedTab) {
+          return true;
+        }
+        const unloaded = isUnloaded(tab);
+        // Fixadas e essenciais descarregadas não entram na lista.
+        if (unloaded && isPinnedOrEssential(tab)) {
+          return false;
+        }
+        if (unloaded && !showPending) {
           return false;
         }
         return true;
       });
+    }
 
+    #open(shiftKey = false) {
+      if (this.#isOpen) {
+        return;
+      }
+
+      this.#tabList = this.#collectTabs();
       if (this.#tabList.length <= 1) {
         return;
       }
 
-      if (sortByRecent) {
+      if (getPref("sort-by-recent", true)) {
         this.#tabList.sort((a, b) => b.lastAccessed - a.lastAccessed);
         // A aba atual sempre fica na primeira posição.
         const selectedIndex = this.#tabList.indexOf(gBrowser.selectedTab);
@@ -469,9 +550,6 @@
           this.#tabList.unshift(gBrowser.selectedTab);
         }
       }
-
-      // Recaptura a aba atual para a miniatura refletir o conteúdo mais recente.
-      this.#removeThumbnail(gBrowser.selectedTab.linkedPanel);
 
       const initialCardIndex = this.#tabList.indexOf(gBrowser.selectedTab);
       const length = this.#tabList.length;
@@ -487,30 +565,13 @@
       }
 
       this.#isOpen = true;
+      this.#freshThisSession.clear();
       this.#layout = this.#computeLayout();
 
-      // Captura com o dobro da largura do card para ficar nítido em telas retina.
-      const thumbnailWidth = Math.round(
-        clamp(this.#layout.cardWidth * 2, 400, 900)
-      );
-      const thumbnailHeight = Math.round(
-        thumbnailWidth / this.#layout.aspectRatio
-      );
-
-      await Promise.all(
-        this.#tabList.map(tab =>
-          this.#captureThumbnail(tab, thumbnailWidth, thumbnailHeight).catch(
-            err => console.warn("[ctrl-tab-previews] falha ao capturar:", err)
-          )
-        )
-      );
-
-      // O usuário pode ter soltado o Ctrl durante a captura.
-      if (!this.#isOpen) {
-        return;
-      }
-
+      // O painel abre na hora com a melhor imagem disponível; as miniaturas
+      // novas entram com fade conforme ficam prontas.
       this.#build();
+      this.#refreshNearby();
 
       const { panelWidth, panelHeight } = this.#layout;
       const centerX = Math.max(0, (window.innerWidth - panelWidth) / 2);
@@ -525,28 +586,22 @@
       );
 
       requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          if (!this.#isOpen) {
-            return;
-          }
-          try {
-            lazy.PanelMultiView.openPopup(
-              this.panel,
-              document.documentElement,
-              {
-                position: "overlap",
-                triggerEvent: null,
-                x: centerX,
-                y: centerY,
-              }
-            ).catch(err =>
-              console.error("[ctrl-tab-previews] falha ao abrir o painel:", err)
-            );
-          } catch (err) {
-            console.error("[ctrl-tab-previews] falha ao abrir o painel:", err);
-            this.#close(false);
-          }
-        });
+        if (!this.#isOpen) {
+          return;
+        }
+        try {
+          lazy.PanelMultiView.openPopup(this.panel, document.documentElement, {
+            position: "overlap",
+            triggerEvent: null,
+            x: centerX,
+            y: centerY,
+          }).catch(err =>
+            console.error("[ctrl-tab-previews] falha ao abrir o painel:", err)
+          );
+        } catch (err) {
+          console.error("[ctrl-tab-previews] falha ao abrir o painel:", err);
+          this.#close(false);
+        }
       });
     }
 
@@ -571,47 +626,138 @@
       this.#cards = [];
       this.#layout = null;
       this.footer = null;
+      this.#freshThisSession.clear();
       this.panel.hidePopup();
     }
 
-    async #captureThumbnail(tab, width, height) {
-      const browser = tab.linkedBrowser;
-      const tabId = tab.linkedPanel;
+    // ---- Miniaturas ----
 
+    // Captura a aba na memória. Usa a mesma captura das prévias de aba do
+    // Firefox, que funciona em abas em segundo plano; a antiga fica de reserva.
+    #capture(tab) {
+      if (tab.closing || isUnloaded(tab) || !tab.linkedBrowser) {
+        return Promise.resolve(null);
+      }
+      const running = this.#pendingCaptures.get(tab);
+      if (running) {
+        return running;
+      }
+
+      const task = (async () => {
+        const browser = tab.linkedBrowser;
+        const url = browser.currentURI?.spec;
+        const canvas = document.createElement("canvas");
+        canvas.width = CAPTURE_WIDTH;
+        canvas.height = Math.round(CAPTURE_WIDTH / this.#getAspectRatio());
+
+        let ok = false;
+        if (typeof lazy.PageThumbs.captureTabPreviewThumbnail === "function") {
+          try {
+            ok = await lazy.PageThumbs.captureTabPreviewThumbnail(
+              browser,
+              canvas
+            );
+          } catch (err) {
+            console.warn("[ctrl-tab-previews] captura de prévia falhou:", err);
+          }
+        }
+        if (!ok) {
+          try {
+            await lazy.PageThumbs.captureToCanvas(browser, canvas, {
+              fullViewport: true,
+              targetWidth: CAPTURE_WIDTH,
+            });
+            ok = true;
+          } catch (err) {
+            console.warn("[ctrl-tab-previews] falha ao capturar:", err);
+          }
+        }
+        if (!ok || tab.closing) {
+          return null;
+        }
+
+        const blob = await new Promise(resolve =>
+          canvas.toBlob(resolve, "image/jpeg", 0.88)
+        );
+        if (!blob || tab.closing) {
+          return null;
+        }
+
+        const entry = { src: URL.createObjectURL(blob), url };
+        const old = this.#thumbnails.get(tab);
+        if (old) {
+          URL.revokeObjectURL(old.src);
+        }
+        this.#thumbnails.set(tab, entry);
+        return entry;
+      })().finally(() => this.#pendingCaptures.delete(tab));
+
+      this.#pendingCaptures.set(tab, task);
+      return task;
+    }
+
+    async #storeOnDisk(tab) {
+      const browser = tab.linkedBrowser;
       if (
-        tab.hasAttribute("pending") ||
-        tab.closing ||
-        this.#thumbnailCache.has(tabId) ||
-        !browser
+        !browser ||
+        window.PrivateBrowsingUtils?.isWindowPrivate(window) ||
+        !isCapturableURL(browser.currentURI?.spec)
       ) {
         return;
       }
-
-      const canvas = document.createElement("canvas");
-      canvas.width = width;
-      canvas.height = height;
-
-      await lazy.PageThumbs.captureToCanvas(browser, canvas, {
-        fullViewport: true,
-      });
-
-      const blob = await new Promise(resolve =>
-        canvas.toBlob(resolve, "image/png")
-      );
-      if (!blob) {
+      if (!(await lazy.PageThumbs.shouldStoreThumbnail(browser))) {
         return;
       }
-
-      this.#thumbnailCache.set(tabId, URL.createObjectURL(blob));
+      await lazy.PageThumbs.captureAndStoreIfStale(browser);
     }
 
-    #removeThumbnail(tabId) {
-      const url = this.#thumbnailCache.get(tabId);
-      if (url) {
-        URL.revokeObjectURL(url);
+    #removeThumbnail(tab) {
+      const entry = this.#thumbnails.get(tab);
+      if (entry) {
+        URL.revokeObjectURL(entry.src);
       }
-      this.#thumbnailCache.delete(tabId);
+      this.#thumbnails.delete(tab);
     }
+
+    // Melhor imagem que já temos para a aba, sem capturar nada.
+    #getKnownThumbnail(tab) {
+      const url = getTabURL(tab);
+      const entry = this.#thumbnails.get(tab);
+      if (entry && (!url || !entry.url || entry.url === url)) {
+        return entry.src;
+      }
+      if (isCapturableURL(url)) {
+        // Miniatura salva no disco (vazia se não existir; o card trata o erro).
+        return lazy.PageThumbs.getThumbnailURL(url);
+      }
+      return null;
+    }
+
+    // Recaptura as abas carregadas perto do card selecionado.
+    #refreshNearby() {
+      const length = this.#tabList.length;
+      const indices = [0];
+      for (let d = 1; d <= CAPTURE_RADIUS; d++) {
+        indices.push(d, -d);
+      }
+      for (const delta of indices) {
+        const index = (this.#currentIndex + delta + length) % length;
+        const tab = this.#tabList[index];
+        if (!tab || this.#freshThisSession.has(tab) || isUnloaded(tab)) {
+          continue;
+        }
+        this.#freshThisSession.add(tab);
+        this.#capture(tab)
+          .then(entry => {
+            if (entry && this.#isOpen) {
+              this.#setCardImage(this.#cards[this.#tabList.indexOf(tab)], entry.src);
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
+    // ---- Interface ----
 
     #getIcon(tab) {
       const defaultFavicon = lazy.PlacesUtils.favicons.defaultFavicon.spec;
@@ -620,6 +766,27 @@
         return "chrome://browser/skin/zen-icons/new-tab-image.svg";
       }
       return iconSrc;
+    }
+
+    #setCardImage(card, src) {
+      if (!card || !src) {
+        return;
+      }
+      const shot = card.querySelector(".zen-ctrl-tab-panel-shot");
+      if (shot.getAttribute("src") === src) {
+        return;
+      }
+      shot.onload = () => {
+        shot.classList.add("zen-ctrl-tab-panel-loaded");
+        card.classList.add("zen-ctrl-tab-panel-has-shot");
+      };
+      shot.onerror = () => {
+        // Só volta ao favicon se ainda não havia nenhuma imagem boa.
+        if (!shot.classList.contains("zen-ctrl-tab-panel-loaded")) {
+          card.classList.remove("zen-ctrl-tab-panel-has-shot");
+        }
+      };
+      shot.src = src;
     }
 
     #build() {
@@ -640,37 +807,34 @@
         card.style.height = `${cardHeight}px`;
         card.style.left = `${(stageWidth - cardWidth) / 2}px`;
         card.style.top = `${STAGE_PADDING_Y}px`;
+        if (isUnloaded(tab)) {
+          card.classList.add("zen-ctrl-tab-panel-unloaded");
+        }
 
         const thumbnailContainer = document.createElement("div");
         thumbnailContainer.className = "zen-ctrl-tab-panel-thumbnail";
 
         const icon = this.#getIcon(tab);
-        const thumbnail = tab.hasAttribute("pending")
-          ? null
-          : this.#thumbnailCache.get(tab.linkedPanel);
 
-        if (thumbnail) {
-          const img = document.createElement("img");
-          img.src = thumbnail;
-          thumbnailContainer.appendChild(img);
-        } else {
-          card.classList.add("zen-ctrl-tab-panel-no-thumbnail");
-          const placeholder = document.createElement("div");
-          placeholder.className = "zen-ctrl-tab-panel-placeholder";
-          const bigIcon = document.createElement("img");
-          bigIcon.src = icon;
-          const label = document.createElement("span");
-          label.textContent = tab.label;
-          placeholder.append(bigIcon, label);
-          thumbnailContainer.appendChild(placeholder);
-        }
+        const placeholder = document.createElement("div");
+        placeholder.className = "zen-ctrl-tab-panel-placeholder";
+        const bigIcon = document.createElement("img");
+        bigIcon.src = icon;
+        const label = document.createElement("span");
+        label.textContent = tab.label;
+        placeholder.append(bigIcon, label);
+
+        const shot = document.createElement("img");
+        shot.className = "zen-ctrl-tab-panel-shot";
 
         const badge = document.createElement("img");
         badge.className = "zen-ctrl-tab-panel-badge";
         badge.src = icon;
-        thumbnailContainer.appendChild(badge);
 
+        thumbnailContainer.append(placeholder, shot, badge);
         card.appendChild(thumbnailContainer);
+
+        this.#setCardImage(card, this.#getKnownThumbnail(tab));
 
         card.addEventListener("click", () => {
           this.#currentIndex = index;
@@ -759,10 +923,7 @@
         card.style.opacity = slot.opacity;
         card.style.zIndex = String(100 - distance);
         card.classList.toggle("zen-ctrl-tab-panel-selected", offset === 0);
-        card.classList.toggle(
-          "zen-ctrl-tab-panel-hidden",
-          slot.opacity === 0
-        );
+        card.classList.toggle("zen-ctrl-tab-panel-hidden", slot.opacity === 0);
 
         if (jump) {
           void card.offsetWidth;
@@ -806,6 +967,7 @@
       this.#currentIndex = (this.#currentIndex + step + length) % length;
       if (this.#cards.length) {
         this.#render();
+        this.#refreshNearby();
       }
     }
   }

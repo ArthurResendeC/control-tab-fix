@@ -17,13 +17,15 @@ Segure **Ctrl** e aperte **Tab** para avançar (com **Shift** para voltar; as se
 
 As abas aparecem num carrossel horizontal: a selecionada fica no centro, em destaque, e as vizinhas ficam atrás, menores, deslizando com animação a cada troca. Embaixo, uma pílula mostra o favicon e o título da aba selecionada, uma bolinha por aba (até 10) e o contador `posição / total`. A animação respeita a opção do sistema de reduzir movimento.
 
+As miniaturas são atualizadas ao abrir o painel (a aba selecionada e as vizinhas) e sempre que você sai de uma aba. Uma cópia fica salva no cache de miniaturas do Firefox, então abas descarregadas continuam mostrando a última imagem, mesmo depois de reiniciar o Zen.
+
 ## Prefs opcionais (`about:config`)
 
 | Pref | Padrão | Efeito |
 |---|---|---|
 | `zen.mods.ctrl-tab-previews.enabled` | `true` | Liga/desliga o painel |
 | `zen.mods.ctrl-tab-previews.sort-by-recent` | `true` | Ordem de uso recente (`false` = ordem das abas na barra) |
-| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Mostra abas descarregadas (sem miniatura, só título) |
+| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Mostra abas comuns descarregadas (com a última miniatura salva, ou só o favicon). Fixadas e essenciais descarregadas nunca aparecem |
 
 ## Se algo não funcionar
 
