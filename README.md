@@ -1,35 +1,74 @@
-# Ctrl+Tab Previews (mod para o Zen via Sine)
+# Ctrl+Tab Previews
 
-Painel de Ctrl+Tab com miniatura, favicon e título de cada aba. É um port, para mod, do painel proposto no PR #12397 do `zen-browser/desktop` (autor: gordonn), código sob MPL 2.0.
+Mod para o [Zen Browser](https://zen-browser.app), instalado pelo [Sine](https://github.com/CosmoCreeper/Sine), que troca o `Ctrl+Tab` padrão por um carrossel com miniaturas das abas.
 
-## Instalação (Sine)
+![Painel de Ctrl+Tab passando pelas miniaturas das abas em carrossel](assets/demo.gif)
 
-1. Em `about:config`:
-   - `sine.allow-unsafe-js` → `true` (o Sine só roda JS de mods fora da loja com isso ligado)
-   - `browser.ctrlTab.sortByRecentlyUsed` → `false` (desliga o painel nativo, que está quebrado no macOS, para ele não disputar o atalho)
-2. Crie um repositório **público** no GitHub com `theme.json` e `ctrl-tab-previews.uc.js` na raiz e faça o push.
-3. Nas configurações do Sine (`about:preferences`, seção do Sine), instale o mod colando a URL do repositório.
-4. Reinicie o Zen (`Cmd+Q` e abrir de novo).
+Funciona no macOS e no Linux (testado no CachyOS).
 
-## Uso
+## O que ele faz
 
-Segure **Ctrl** e aperte **Tab** para avançar (com **Shift** para voltar; as setas **←/→** também funcionam). Solte o Ctrl para trocar de aba e aperte **Esc** para cancelar. Também dá para clicar num card.
+- **Carrossel de abas:** a aba selecionada fica no centro, em destaque, com as vizinhas menores ao lado.
+- **Ordem de uso recente:** um toque em `Ctrl+Tab` volta para a última aba usada. Também dá para seguir a ordem da barra.
+- **Miniaturas atualizadas:** a aba selecionada e as vizinhas são recapturadas enquanto você navega pelo painel, e cada aba é capturada quando você sai dela.
+- **Abas descarregadas:** continuam na lista com a última miniatura salva, mesmo depois de reiniciar o Zen. Sem miniatura, o card mostra o favicon e o título.
+- **Rodapé:** favicon e título da aba selecionada, uma bolinha por aba (até 10 abas) e o contador `posição / total`.
+- **Integração com o Zen:** usa a cor de destaque do tema e respeita a opção do sistema de reduzir movimento.
 
-As abas aparecem num carrossel horizontal: a selecionada fica no centro, em destaque, e as vizinhas ficam atrás, menores, deslizando com animação a cada troca. Embaixo, uma pílula mostra o favicon e o título da aba selecionada, uma bolinha por aba (até 10) e o contador `posição / total`. A animação respeita a opção do sistema de reduzir movimento.
+Fixadas e essenciais descarregadas não aparecem no painel. Em janelas privadas, o mod não salva miniaturas em disco.
 
-As miniaturas são atualizadas ao abrir o painel (a aba selecionada e as vizinhas) e sempre que você sai de uma aba. Uma cópia fica salva no cache de miniaturas do Firefox, então abas descarregadas continuam mostrando a última imagem, mesmo depois de reiniciar o Zen.
+## Instalação
 
-## Prefs opcionais (`about:config`)
+Você precisa do Zen com o [Sine](https://github.com/CosmoCreeper/Sine#%EF%B8%8F-installation) instalado.
+
+1. Em `about:config`, ajuste as duas prefs:
+
+   | Pref | Valor | Motivo |
+   |---|---|---|
+   | `sine.allow-unsafe-js` | `true` | **Obrigatória.** Sem ela, o Sine ignora o JavaScript de mods de fora da loja: o mod aparece ativado, mas não faz nada |
+   | `browser.ctrlTab.sortByRecentlyUsed` | `false` | Desliga o painel nativo, para ele não disputar o atalho |
+
+2. Nas configurações do Zen, abra a seção do Sine e instale o mod com a URL deste repositório:
+
+   ```
+   https://github.com/ArthurResendeC/control-tab-fix
+   ```
+
+3. Feche o Zen por completo e abra de novo.
+
+As prefs valem por perfil: repita o passo 1 em cada computador ou perfil.
+
+## Atalhos
+
+No macOS, a tecla também é `Ctrl`, não `Cmd`.
+
+| Ação | Atalho |
+|---|---|
+| Abrir o painel e avançar | `Ctrl+Tab` |
+| Voltar | `Ctrl+Shift+Tab` |
+| Navegar com o painel aberto | `←` / `→` |
+| Ir para a aba selecionada | Soltar o `Ctrl` |
+| Ir direto para uma aba | Clicar no card |
+| Cancelar | `Esc` |
+
+## Configurações
+
+Opcionais, em `about:config`. Se a pref não existir, crie como booleana.
 
 | Pref | Padrão | Efeito |
 |---|---|---|
-| `zen.mods.ctrl-tab-previews.enabled` | `true` | Liga/desliga o painel |
-| `zen.mods.ctrl-tab-previews.sort-by-recent` | `true` | Ordem de uso recente (`false` = ordem das abas na barra) |
-| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Mostra abas comuns descarregadas (com a última miniatura salva, ou só o favicon). Fixadas e essenciais descarregadas nunca aparecem |
+| `zen.mods.ctrl-tab-previews.enabled` | `true` | Liga ou desliga o painel |
+| `zen.mods.ctrl-tab-previews.sort-by-recent` | `true` | Ordem de uso recente. Com `false`, segue a ordem das abas na barra |
+| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Mostra abas comuns descarregadas |
 
 ## Se algo não funcionar
 
-Abra o Browser Toolbox (`Cmd+Option+Shift+I`, com `devtools.chrome.enabled` e `devtools.debugger.remote-enabled` ligados) e procure mensagens começando com `[ctrl-tab-previews]` no console.
+- **O mod está ativado, mas o atalho não muda:** confira se `sine.allow-unsafe-js` está `true` e reinicie o Zen.
+- **O painel não abre:** é preciso ter pelo menos duas abas que possam aparecer na lista. Fixadas e essenciais descarregadas não contam.
+- **Os cards aparecem sem miniatura:** confira se `browser.pagethumbnails.capturing_disabled` está `false`.
 
-- **Cards aparecem, mas as miniaturas ficam vazias:** confira se `browser.pagethumbnails.capturing_disabled` está `false`.
-- **Nada aparece:** veja se o mod está ativo no Sine e se `sine.allow-unsafe-js` está ligado.
+Para investigar, ligue `devtools.chrome.enabled` e `devtools.debugger.remote-enabled`, abra o Browser Toolbox (`Cmd+Option+Shift+I` no macOS, `Ctrl+Alt+Shift+I` no Linux) e procure por `[ctrl-tab-previews]` no console. Se `window.gZenCtrlTabPreviews` retornar `undefined`, o mod não foi carregado.
+
+## Créditos e licença
+
+Port do painel proposto por gordonn no [PR #12397](https://github.com/zen-browser/desktop/pull/12397) do Zen. Código sob a [MPL 2.0](http://mozilla.org/MPL/2.0/).
