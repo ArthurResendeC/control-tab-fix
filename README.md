@@ -1,74 +1,74 @@
 # Ctrl+Tab Previews
 
-Mod para o [Zen Browser](https://zen-browser.app), instalado pelo [Sine](https://github.com/CosmoCreeper/Sine), que troca o `Ctrl+Tab` padrão por um carrossel com miniaturas das abas.
+A mod for [Zen Browser](https://zen-browser.app), installed through [Sine](https://github.com/CosmoCreeper/Sine), that replaces the default `Ctrl+Tab` with a carousel of tab thumbnails.
 
-![Painel de Ctrl+Tab passando pelas miniaturas das abas em carrossel](assets/demo.gif)
+![The Ctrl+Tab panel cycling through tab thumbnails in a carousel](assets/demo.gif)
 
-Funciona no macOS e no Linux (testado no CachyOS).
+Works on macOS and Linux (tested on CachyOS).
 
-## O que ele faz
+## Features
 
-- **Carrossel de abas:** a aba selecionada fica no centro, em destaque, com as vizinhas menores ao lado.
-- **Ordem de uso recente:** um toque em `Ctrl+Tab` volta para a última aba usada. Também dá para seguir a ordem da barra.
-- **Miniaturas atualizadas:** a aba selecionada e as vizinhas são recapturadas enquanto você navega pelo painel, e cada aba é capturada quando você sai dela.
-- **Abas descarregadas:** continuam na lista com a última miniatura salva, mesmo depois de reiniciar o Zen. Sem miniatura, o card mostra o favicon e o título.
-- **Rodapé:** favicon e título da aba selecionada, uma bolinha por aba (até 10 abas) e o contador `posição / total`.
-- **Integração com o Zen:** usa a cor de destaque do tema e respeita a opção do sistema de reduzir movimento.
+- **Tab carousel:** the selected tab sits front and center, with smaller neighbors on either side.
+- **Most recently used order:** a single `Ctrl+Tab` takes you back to the last tab you used. You can also follow the tab bar order.
+- **Fresh thumbnails:** the selected tab and its neighbors are recaptured as you move through the panel, and each tab is captured when you leave it.
+- **Unloaded tabs:** they stay in the list with their last saved thumbnail, even after restarting Zen. Without a thumbnail, the card shows the favicon and title.
+- **Footer:** the selected tab's favicon and title, one dot per tab (up to 10 tabs), and a `position / total` counter.
+- **Fits in with Zen:** it uses your theme's accent color and respects the system's reduced motion setting.
 
-Fixadas e essenciais descarregadas não aparecem no painel. Em janelas privadas, o mod não salva miniaturas em disco.
+Unloaded pinned tabs and Essentials don't appear in the panel. In private windows, the mod doesn't save thumbnails to disk.
 
-## Instalação
+## Installation
 
-Você precisa do Zen com o [Sine](https://github.com/CosmoCreeper/Sine#%EF%B8%8F-installation) instalado.
+You need Zen with [Sine](https://github.com/CosmoCreeper/Sine#%EF%B8%8F-installation) installed.
 
-1. Em `about:config`, ajuste as duas prefs:
+1. In `about:config`, set these two prefs:
 
-   | Pref | Valor | Motivo |
+   | Pref | Value | Why |
    |---|---|---|
-   | `sine.allow-unsafe-js` | `true` | **Obrigatória.** Sem ela, o Sine ignora o JavaScript de mods de fora da loja: o mod aparece ativado, mas não faz nada |
-   | `browser.ctrlTab.sortByRecentlyUsed` | `false` | Desliga o painel nativo, para ele não disputar o atalho |
+   | `sine.allow-unsafe-js` | `true` | **Required.** Without it, Sine ignores JavaScript from mods outside its store: the mod shows as enabled but does nothing |
+   | `browser.ctrlTab.sortByRecentlyUsed` | `false` | Turns off the native panel so it doesn't compete for the shortcut |
 
-2. Nas configurações do Zen, abra a seção do Sine e instale o mod com a URL deste repositório:
+2. In Zen's settings, open the Sine section and install the mod using this repository's URL:
 
    ```
    https://github.com/ArthurResendeC/control-tab-fix
    ```
 
-3. Feche o Zen por completo e abra de novo.
+3. Quit Zen completely and open it again.
 
-As prefs valem por perfil: repita o passo 1 em cada computador ou perfil.
+Prefs are set per profile, so repeat step 1 on each computer or profile.
 
-## Atalhos
+## Shortcuts
 
-No macOS, a tecla também é `Ctrl`, não `Cmd`.
+On macOS, the key is also `Ctrl`, not `Cmd`.
 
-| Ação | Atalho |
+| Action | Shortcut |
 |---|---|
-| Abrir o painel e avançar | `Ctrl+Tab` |
-| Voltar | `Ctrl+Shift+Tab` |
-| Navegar com o painel aberto | `←` / `→` |
-| Ir para a aba selecionada | Soltar o `Ctrl` |
-| Ir direto para uma aba | Clicar no card |
-| Cancelar | `Esc` |
+| Open the panel and move forward | `Ctrl+Tab` |
+| Move backward | `Ctrl+Shift+Tab` |
+| Navigate while the panel is open | `←` / `→` |
+| Switch to the selected tab | Release `Ctrl` |
+| Go straight to a tab | Click its card |
+| Cancel | `Esc` |
 
-## Configurações
+## Settings
 
-Opcionais, em `about:config`. Se a pref não existir, crie como booleana.
+Optional, in `about:config`. If a pref doesn't exist, create it as a boolean.
 
-| Pref | Padrão | Efeito |
+| Pref | Default | Effect |
 |---|---|---|
-| `zen.mods.ctrl-tab-previews.enabled` | `true` | Liga ou desliga o painel |
-| `zen.mods.ctrl-tab-previews.sort-by-recent` | `true` | Ordem de uso recente. Com `false`, segue a ordem das abas na barra |
-| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Mostra abas comuns descarregadas |
+| `zen.mods.ctrl-tab-previews.enabled` | `true` | Turns the panel on or off |
+| `zen.mods.ctrl-tab-previews.sort-by-recent` | `true` | Most recently used order. When `false`, follows the tab bar order |
+| `zen.mods.ctrl-tab-previews.show-pending` | `true` | Shows regular unloaded tabs |
 
-## Se algo não funcionar
+## Troubleshooting
 
-- **O mod está ativado, mas o atalho não muda:** confira se `sine.allow-unsafe-js` está `true` e reinicie o Zen.
-- **O painel não abre:** é preciso ter pelo menos duas abas que possam aparecer na lista. Fixadas e essenciais descarregadas não contam.
-- **Os cards aparecem sem miniatura:** confira se `browser.pagethumbnails.capturing_disabled` está `false`.
+- **The mod is enabled, but the shortcut hasn't changed:** check that `sine.allow-unsafe-js` is `true`, then restart Zen.
+- **The panel doesn't open:** you need at least two tabs that can appear in the list. Unloaded pinned tabs and Essentials don't count.
+- **Cards appear without thumbnails:** check that `browser.pagethumbnails.capturing_disabled` is `false`.
 
-Para investigar, ligue `devtools.chrome.enabled` e `devtools.debugger.remote-enabled`, abra o Browser Toolbox (`Cmd+Option+Shift+I` no macOS, `Ctrl+Alt+Shift+I` no Linux) e procure por `[ctrl-tab-previews]` no console. Se `window.gZenCtrlTabPreviews` retornar `undefined`, o mod não foi carregado.
+To dig deeper, turn on `devtools.chrome.enabled` and `devtools.debugger.remote-enabled`, open the Browser Toolbox (`Cmd+Option+Shift+I` on macOS, `Ctrl+Alt+Shift+I` on Linux), and look for `[ctrl-tab-previews]` in the console. If `window.gZenCtrlTabPreviews` returns `undefined`, the mod wasn't loaded.
 
-## Créditos e licença
+## Credits and license
 
-Port do painel proposto por gordonn no [PR #12397](https://github.com/zen-browser/desktop/pull/12397) do Zen. Código sob a [MPL 2.0](http://mozilla.org/MPL/2.0/).
+Port of the panel proposed by gordonn in Zen's [PR #12397](https://github.com/zen-browser/desktop/pull/12397). Code licensed under the [MPL 2.0](http://mozilla.org/MPL/2.0/).

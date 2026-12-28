@@ -1,9 +1,15 @@
 {
   "id": "zen-ctrl-tab-previews",
   "name": "Ctrl+Tab Previews",
-  "description": "Painel de Ctrl+Tab com miniaturas das abas (port do PR #12397 do Zen).",
-  "author": "Arthur",
+  "description": "Replaces Ctrl+Tab with a carousel of tab thumbnails.",
+  "author": "ArthurResendeC",
   "version": "1.2.0",
+  "homepage": "https://github.com/ArthurResendeC/control-tab-fix",
+  "readme": "https://raw.githubusercontent.com/ArthurResendeC/control-tab-fix/main/README.md",
+  "image": "https://raw.githubusercontent.com/ArthurResendeC/control-tab-fix/main/assets/demo.gif",
+  "tags": ["tabs", "ctrl-tab", "thumbnails"],
+  "fork": ["zen"],
+  "ai": "yes",
   "scripts": {
     "ctrl-tab-previews.uc.js": {
       "include": ["chrome://browser/content/browser.xhtml"]
