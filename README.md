@@ -4,7 +4,7 @@ A mod for [Zen Browser](https://zen-browser.app), installed through [Sine](https
 
 ![The Ctrl+Tab panel cycling through tab thumbnails in a carousel](assets/demo.gif)
 
-Works on macOS and Linux (tested on CachyOS).
+Works on Windows, macOS and Linux (tested on CachyOS).
 
 ## Features
 
